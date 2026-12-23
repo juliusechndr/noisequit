@@ -29,6 +29,8 @@ export const useSettings = create<SettingsState>()(
       resetAll: () =>
         set({ theme: 'system', onboarded: false, displayName: '', activePlanId: null }),
     }),
+    // persisted under the original pre-rename key so existing settings
+    // (onboarding flag, theme, display name) survive the Noisequit rename
     { name: 'fa-settings' }
   )
 );

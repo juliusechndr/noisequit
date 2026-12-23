@@ -2,8 +2,12 @@ import { db } from '@/db/db';
 import { todayStr } from '@/lib/dates';
 import { useSettings } from '@/store/settings';
 
+export const BACKUP_APP_ID = 'noisequit';
+/** Pre-rename backup files (v1–v3) carry this app id and stay importable. */
+const LEGACY_APP_IDS = ['fallenaverage'];
+
 interface Backup {
-  app: 'fallenaverage';
+  app: typeof BACKUP_APP_ID;
   version: 3;
   exportedAt: string;
   plans: unknown[];
@@ -30,7 +34,7 @@ const OPTIONAL_TABLES = [
 
 export async function exportBackup(): Promise<void> {
   const backup: Backup = {
-    app: 'fallenaverage',
+    app: BACKUP_APP_ID,
     version: 3,
     exportedAt: new Date().toISOString(),
     plans: await db.plans.toArray(),
@@ -49,7 +53,7 @@ export async function exportBackup(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `fallenaverage-backup-${todayStr()}.json`;
+  a.download = `noisequit-backup-${todayStr()}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }
@@ -72,9 +76,12 @@ export async function parseBackup(file: File): Promise<Backup> {
   } catch {
     throw new Error('That file is not valid JSON.');
   }
-  const b = data as Omit<Partial<Backup>, 'version'> & { version?: number };
+  const b = data as Omit<Partial<Backup>, 'version' | 'app'> & {
+    version?: number;
+    app?: string;
+  };
   if (
-    b.app !== 'fallenaverage' ||
+    (!b.app || (b.app !== BACKUP_APP_ID && !LEGACY_APP_IDS.includes(b.app))) ||
     (b.version !== 1 && b.version !== 2 && b.version !== 3) ||
     !Array.isArray(b.plans) ||
     !Array.isArray(b.checkins) ||
@@ -82,11 +89,12 @@ export async function parseBackup(file: File): Promise<Backup> {
     !Array.isArray(b.journals) ||
     !Array.isArray(b.achievements)
   ) {
-    throw new Error('That does not look like a FallenAverage backup file.');
+    throw new Error('That does not look like a Noisequit backup file.');
   }
-  // Older files predate later tables — normalize to the v3 shape.
+  // Older files predate later tables (and the rename) — normalize to the v3 shape.
   const normalized: Backup = {
     ...(b as Backup),
+    app: BACKUP_APP_ID,
     version: 3,
     customPlatforms: [],
     setupChecks: [],

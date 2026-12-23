@@ -76,7 +76,7 @@ export function ReviewPage() {
   const reportText = useMemo(() => {
     if (!plan) return '';
     const lines = [
-      `FallenAverage weekly report — week of ${fmtHuman(weekStart)}`,
+      `Noisequit weekly report — week of ${fmtHuman(weekStart)}`,
       `Protocol: ${plan.name}`,
       `Adherence: ${stats.adherence != null ? `${Math.round(stats.adherence * 100)}% (${stats.followed} followed / ${stats.slipped} slipped)` : 'no decided days yet'}`,
       `Minutes: ${stats.avgMinutes != null ? `avg ${fmtMinutes(stats.avgMinutes)}/day over ${stats.loggedDays} logged day(s)` : 'not logged yet'}${target != null ? ` (target ≤ ${fmtMinutes(target)}/day)` : ''}`,

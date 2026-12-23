@@ -10,8 +10,8 @@
  *   npx cap open ios       (then Archive in Xcode)
  */
 const config = {
-  appId: 'app.fallenaverage.detox',
-  appName: 'FallenAverage',
+  appId: 'app.noisequit.detox',
+  appName: 'Noisequit',
   webDir: 'dist',
   backgroundColor: '#FAF9F6',
 };

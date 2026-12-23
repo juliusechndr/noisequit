@@ -71,7 +71,7 @@ function Sidebar() {
           <IconLogo className="w-5 h-5" />
         </span>
         <div className="leading-tight">
-          <div className="font-semibold text-fg">FallenAverage</div>
+          <div className="font-semibold text-fg">Noisequit</div>
           <div className="text-[11px] text-muted">Detox protocol</div>
         </div>
       </div>
@@ -98,7 +98,7 @@ function Sidebar() {
       </nav>
 
       <div className="mt-auto flex items-center justify-between px-2">
-        <span className="text-[11px] text-muted">v0.3.0 · offline-first</span>
+        <span className="text-[11px] text-muted">v0.3.1 · offline-first</span>
         <ThemeToggle />
       </div>
     </aside>
@@ -119,7 +119,7 @@ export function AppShell() {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-on-accent">
                 <IconLogo className="w-4 h-4" />
               </span>
-              <span className="font-semibold">{displayName || 'FallenAverage'}</span>
+              <span className="font-semibold">{displayName || 'Noisequit'}</span>
             </div>
             <ThemeToggle />
           </div>

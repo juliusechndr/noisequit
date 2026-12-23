@@ -759,7 +759,7 @@ export function PlanPage() {
           <p className="text-sm text-muted mt-2 flex items-start gap-2">
             <IconList className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
             <span>
-              FallenAverage v0.3.0 — a behaviour-change protocol, not a diary. Friction first,
+              Noisequit v0.3.1 — a behaviour-change protocol, not a diary. Friction first,
               willpower last. Install it as an app from your browser menu for the full experience.
             </span>
           </p>

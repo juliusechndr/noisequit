@@ -1,9 +1,9 @@
-# FallenAverage — Project Plan & Progress Tracker
+# Noisequit — Project Plan & Progress Tracker
 
 > Living document: the original MVP plan, what was completed, the current (v1.1) plan,
 > and progress toward the program goals. Update checkboxes as work lands.
 
-**Last updated:** 2026-12-23 · **Current version:** 0.3.0 (v2.0 overhaul shipped)
+**Last updated:** 2026-12-23 · **Current version:** 0.3.1 (renamed to Noisequit)
 
 ---
 
@@ -174,6 +174,21 @@ default · accountability report.**
 - New user: onboarding (platforms → baseline/mode) → Plan checklist → Today verify/urge → Review weekly.
 - Taper target decreases weekly from baseline; adherence excludes allowed days.
 - No badges/streaks/journal/heatmaps/manual-logging UI remains.
+
+---
+
+## 3c. Rename (shipped as v0.3.1) — app is now **Noisequit**
+
+- [x] All user-visible naming: title, sidebar/header, onboarding, About, weekly report,
+      backup filename & messages, docs
+- [x] Package name `noisequit`; PWA manifest name/short_name + refreshed description;
+      Capacitor appId `app.noisequit.detox`, appName `Noisequit`
+- [x] Backup format v3 now writes `app: "noisequit"` and `noisequit-backup-*.json`;
+      pre-rename backups (`app: "fallenaverage"`) still import
+- [x] Local data continuity: one-time migration copies all tables from the
+      `fallenaverage` IndexedDB to `noisequit` before first render, then deletes the
+      old DB (never overwrites a populated new store); settings persist key kept
+      (`fa-settings`) so onboarding/theme/name survive; unit-tested with fake-indexeddb
 
 ---
 

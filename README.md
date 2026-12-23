@@ -1,4 +1,6 @@
-# FallenAverage
+# Noisequit
+
+> Renamed from FallenAverage in v0.3.1 — existing local data migrates automatically.
 
 A calm, offline-first **social media detox protocol** — not a diary. It sets up friction
 in your phone, gives you a tool for urges, and asks for two minutes a week. No streaks to
@@ -143,5 +145,5 @@ Full detail in [`PROJECT_PLAN.md`](PROJECT_PLAN.md) §5.
 
 ## Privacy
 
-FallenAverage collects nothing. No analytics, no network calls, no accounts. Your
+Noisequit collects nothing. No analytics, no network calls, no accounts. Your
 protocol, urges, debriefs and reviews never leave the browser storage on your device.

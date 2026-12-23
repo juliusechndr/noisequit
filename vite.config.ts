@@ -13,10 +13,10 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-32.png', 'icons/*.png'],
       manifest: {
-        name: 'FallenAverage — Social Media Detox Tracker',
-        short_name: 'FallenAverage',
+        name: 'Noisequit — Social Media Detox',
+        short_name: 'Noisequit',
         description:
-          'Track your social media detox with daily check-ins, streaks, screen-time logs, journaling and achievements. Private, offline-first.',
+          'A calm, private social media detox protocol: friction setup, urge tool, slip debriefs and a two-minute weekly review. Offline-first.',
         theme_color: '#7C9A82',
         background_color: '#FAF9F6',
         display: 'standalone',

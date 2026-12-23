@@ -1,4 +1,4 @@
-# FallenAverage icon generator.
+# Noisequit icon generator.
 # Draws the "unplug" power mark onto a sage rounded square, at every size
 # the PWA manifest needs, plus a favicon and an apple-touch icon.
 # Run: npm run icons   (or: powershell -ExecutionPolicy Bypass -File scripts/generate-icons.ps1)

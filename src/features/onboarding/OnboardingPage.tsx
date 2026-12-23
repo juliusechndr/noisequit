@@ -105,7 +105,7 @@ export function OnboardingPage() {
             <div className="text-center">
               <h1 className="text-2xl font-bold">A protocol, not a diary</h1>
               <p className="text-muted mt-2">
-                FallenAverage sets up friction in your phone, gives you a tool for urges, and asks
+                Noisequit sets up friction in your phone, gives you a tool for urges, and asks
                 for two minutes a week. No streaks to babysit, no journaling homework. Everything
                 stays on your device.
               </p>
