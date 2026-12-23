@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
+import { PlatformPicker } from '@/components/ui/PlatformPicker';
 import { cx } from '@/lib/cx';
-import type { Plan } from '@/types';
+import type { DetoxStyle, Plan } from '@/types';
 import { todayStr } from '@/lib/dates';
-import { PLATFORMS } from '@/lib/platforms';
 import { createActivePlan, upsertPlan } from '@/db/repo/plans';
 import { useSettings } from '@/store/settings';
 import { syncAchievements } from '@/db/sync';
+import { DetoxStyleFields } from '@/features/plan/DetoxStyleFields';
+import { isStyleValid, planAllowedDays, planStyle } from '@/lib/planStyle';
 
 interface PlanModalProps {
   open: boolean;
@@ -35,6 +37,8 @@ function PlanForm({
   const setActivePlanId = useSettings((s) => s.setActivePlanId);
   const [name, setName] = useState(plan?.name ?? 'My Digital Detox');
   const [platforms, setPlatforms] = useState<string[]>(plan?.platforms ?? []);
+  const [style, setStyle] = useState<DetoxStyle>(plan ? planStyle(plan) : 'quit');
+  const [allowedDays, setAllowedDays] = useState<number[]>(plan ? planAllowedDays(plan) : []);
   const [startDate, setStartDate] = useState(plan?.startDate ?? todayStr());
   const [goal, setGoal] = useState(
     plan?.screenTimeGoalMin != null ? String(plan.screenTimeGoalMin) : ''
@@ -43,34 +47,29 @@ function PlanForm({
   const [strict, setStrict] = useState(plan?.strictMode ?? false);
   const [saving, setSaving] = useState(false);
 
-  const togglePlatform = (p: string) => {
-    setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
-  };
+  const goalMin = goal.trim() === '' ? null : Math.max(0, Number(goal));
+  const valid = platforms.length > 0 && isStyleValid(style, goalMin, allowedDays);
 
   const save = async () => {
     setSaving(true);
     try {
-      const goalMin = goal.trim() === '' ? null : Math.max(0, Number(goal));
+      const common = {
+        name: name.trim() || 'My Digital Detox',
+        platforms,
+        startDate,
+        screenTimeGoalMin: style === 'schedule' ? null : Number.isFinite(goalMin) ? goalMin : null,
+        freezeAllowancePerMonth: Math.max(0, freeze),
+        strictMode: strict,
+        style,
+        allowedDays: style === 'schedule' ? allowedDays : [],
+      };
       if (plan?.id != null) {
-        await upsertPlan({
-          ...plan,
-          name: name.trim() || 'My Digital Detox',
-          platforms,
-          startDate,
-          screenTimeGoalMin: Number.isFinite(goalMin) ? goalMin : null,
-          freezeAllowancePerMonth: Math.max(0, freeze),
-          strictMode: strict,
-        });
+        await upsertPlan({ ...plan, ...common });
         await syncAchievements();
       } else {
         const id = await createActivePlan({
-          name: name.trim() || 'My Digital Detox',
-          platforms,
-          startDate,
+          ...common,
           endDate: null,
-          screenTimeGoalMin: Number.isFinite(goalMin) ? goalMin : null,
-          freezeAllowancePerMonth: Math.max(0, freeze),
-          strictMode: strict,
           status: 'active',
           createdAt: new Date().toISOString(),
         });
@@ -82,8 +81,6 @@ function PlanForm({
       setSaving(false);
     }
   };
-
-  const valid = platforms.length > 0;
 
   return (
     <div className="flex flex-col gap-4">
@@ -103,57 +100,30 @@ function PlanForm({
         <div className="text-sm font-medium text-fg mb-2">
           What are you detoxing from? <span className="text-terra">*</span>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {PLATFORMS.map((p) => {
-            const on = platforms.includes(p.name);
-            return (
-              <button
-                key={p.name}
-                onClick={() => togglePlatform(p.name)}
-                aria-pressed={on}
-                className={cx(
-                  'flex items-center gap-1.5 h-9 px-3 rounded-full border text-sm transition-colors',
-                  on
-                    ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent font-medium'
-                    : 'border-border text-muted hover:border-accent/40'
-                )}
-              >
-                <span aria-hidden="true">{p.emoji}</span>
-                {p.name}
-              </button>
-            );
-          })}
-        </div>
+        <PlatformPicker selected={platforms} onChange={setPlatforms} inputId="plan-custom-platform" />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="block text-sm font-medium text-fg mb-1.5" htmlFor="plan-start">
-            Start date
-          </label>
-          <input
-            id="plan-start"
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            className="w-full h-11 rounded-xl border border-border bg-bg px-3 text-fg focus:outline-2 focus:outline-accent"
-          />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-fg mb-1.5" htmlFor="plan-goal">
-            Screen time goal <span className="text-muted font-normal">(min/day)</span>
-          </label>
-          <input
-            id="plan-goal"
-            type="number"
-            min={0}
-            inputMode="numeric"
-            value={goal}
-            onChange={(e) => setGoal(e.target.value)}
-            placeholder="optional"
-            className="w-full h-11 rounded-xl border border-border bg-bg px-3 text-fg placeholder:text-muted/70 focus:outline-2 focus:outline-accent"
-          />
-        </div>
+      <DetoxStyleFields
+        style={style}
+        onStyle={setStyle}
+        goal={goal}
+        onGoal={setGoal}
+        allowedDays={allowedDays}
+        onAllowedDays={setAllowedDays}
+        goalId="plan-goal"
+      />
+
+      <div>
+        <label className="block text-sm font-medium text-fg mb-1.5" htmlFor="plan-start">
+          Start date
+        </label>
+        <input
+          id="plan-start"
+          type="date"
+          value={startDate}
+          onChange={(e) => setStartDate(e.target.value)}
+          className="w-full h-11 rounded-xl border border-border bg-bg px-3 text-fg focus:outline-2 focus:outline-accent"
+        />
       </div>
 
       <div>

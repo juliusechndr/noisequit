@@ -4,21 +4,29 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { ProgressRing } from '@/components/ui/ProgressRing';
+import { PlatformIcon } from '@/components/ui/PlatformIcon';
 import { db } from '@/db/db';
 import { computeStreaks, nextMilestone } from '@/lib/streak';
 import type { AchievementDef } from '@/lib/achievements';
-import { fmtHuman, fmtMinutes, greeting, todayStr } from '@/lib/dates';
-import { platformEmoji } from '@/lib/platforms';
+import { fmtHuman, fmtMinutes, greeting, todayStr, weekdayOf, WEEKDAYS } from '@/lib/dates';
 import { useSettings } from '@/store/settings';
 import { bumpCraving } from '@/db/repo/checkins';
 import { CheckInModal } from '@/features/checkin/CheckInModal';
 import { CelebrationModal } from '@/features/achievements/CelebrationModal';
 import { PlanModal } from '@/features/plan/PlanModal';
+import { isAllowedDayForPlan, planAllowedDays, planStyle } from '@/lib/planStyle';
 import type { CheckInStatus } from '@/types';
-import { IconFlame, IconTrophy, IconLeaf } from '@/components/ui/icons';
+import {
+  IconCalendar,
+  IconFlame,
+  IconLeaf,
+  IconLeafFall,
+  IconSnowflake,
+  IconTrophy,
+  IconWave,
+  MoodFaceIcon,
+} from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
-
-const MOOD_EMOJI = ['😖', '😕', '😐', '🙂', '😄'];
 
 export function HomePage() {
   const displayName = useSettings((s) => s.displayName);
@@ -37,7 +45,14 @@ export function HomePage() {
 
   const today = todayStr();
   const stats = useMemo(
-    () => (plan ? computeStreaks(checkins ?? [], { startDate: plan.startDate, strict: plan.strictMode }) : null),
+    () =>
+      plan
+        ? computeStreaks(checkins ?? [], {
+            startDate: plan.startDate,
+            strict: plan.strictMode,
+            allowedDays: planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined,
+          })
+        : null,
     [checkins, plan]
   );
   const todayCheckin = checkins?.find((c) => c.date === today);
@@ -69,7 +84,9 @@ export function HomePage() {
   if (!plan) {
     return (
       <div className="flex flex-col items-center gap-5 pt-16 text-center">
-        <span className="text-5xl" aria-hidden="true">🌿</span>
+        <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-sage-50 dark:bg-sage-900/40 text-accent">
+          <IconLeaf className="w-8 h-8" />
+        </span>
         <div>
           <h1 className="text-2xl font-bold">No active detox</h1>
           <p className="text-muted mt-1">Create a plan and start your first streak.</p>
@@ -81,6 +98,21 @@ export function HomePage() {
       </div>
     );
   }
+
+  const style = planStyle(plan);
+  const allowedToday = isAllowedDayForPlan(plan, today);
+  const limitGoal = plan.screenTimeGoalMin;
+  const limitSuggestion =
+    style === 'limit' && limitGoal != null && todayLog
+      ? todayLog.totalMinutes <= limitGoal
+        ? 'success'
+        : 'slip'
+      : null;
+
+  const successWording =
+    style === 'limit'
+      ? `Today counts as clean — under your ${limitGoal != null ? fmtMinutes(limitGoal) : ''} limit`
+      : 'Today is a clean day';
 
   return (
     <div className="flex flex-col gap-4">
@@ -94,11 +126,7 @@ export function HomePage() {
       {/* streak ring */}
       {stats && (
         <Card className="p-6 flex flex-col items-center gap-3">
-          <ProgressRing
-            value={milestone ? stats.current : 1}
-            max={milestone ?? 1}
-            size={190}
-          >
+          <ProgressRing value={milestone ? stats.current : 1} max={milestone ?? 1} size={190}>
             <IconFlame className="w-6 h-6 text-accent" />
             <span className="text-4xl font-bold tabular-nums leading-none mt-1">{stats.current}</span>
             <span className="text-muted text-xs mt-1">day streak</span>
@@ -112,9 +140,10 @@ export function HomePage() {
             {plan.platforms.map((p) => (
               <span
                 key={p}
-                className="text-xs bg-sage-50 dark:bg-sage-900/40 text-muted rounded-full px-2.5 py-1"
+                className="flex items-center gap-1.5 text-xs bg-sage-50 dark:bg-sage-900/40 text-muted rounded-full px-2.5 py-1"
               >
-                {platformEmoji(p)} {p}
+                <PlatformIcon name={p} size={13} />
+                {p}
               </span>
             ))}
           </div>
@@ -123,20 +152,29 @@ export function HomePage() {
 
       {/* today's check-in */}
       <Card className="p-4">
-        {todayCheckin?.status ? (
+        {allowedToday ? (
+          <div className="flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-50 dark:bg-sage-900/40 text-accent">
+              <IconCalendar className="w-6 h-6" />
+            </span>
+            <div>
+              <div className="font-medium">Free day today</div>
+              <p className="text-sm text-muted mt-0.5">
+                {WEEKDAYS[weekdayOf(today)]} is an allowed day in your schedule. Use social media
+                guilt-free — your streak is untouched and no check-in is needed.
+              </p>
+            </div>
+          </div>
+        ) : todayCheckin?.status ? (
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="text-2xl" aria-hidden="true">
-                {todayCheckin.status === 'success'
-                  ? '🌿'
-                  : todayCheckin.status === 'slip'
-                    ? '🍂'
-                    : '❄️'}
-              </span>
+              {todayCheckin.status === 'success' && <IconLeaf className="w-7 h-7 text-accent shrink-0" />}
+              {todayCheckin.status === 'slip' && <IconLeafFall className="w-7 h-7 text-terra shrink-0" />}
+              {todayCheckin.status === 'freeze' && <IconSnowflake className="w-7 h-7 text-muted shrink-0" />}
               <div className="leading-tight">
                 <div className="font-medium">
                   {todayCheckin.status === 'success'
-                    ? 'Today is a clean day'
+                    ? successWording
                     : todayCheckin.status === 'slip'
                       ? 'Today was a slip — tomorrow is fresh'
                       : 'Today is frozen — streak is safe'}
@@ -155,7 +193,7 @@ export function HomePage() {
           </div>
         ) : (
           <div>
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-1">
               <CardTitle>How did today go?</CardTitle>
               {todayCheckin && todayCheckin.cravingsResisted > 0 && (
                 <span className="text-xs text-muted">
@@ -164,20 +202,28 @@ export function HomePage() {
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            {limitSuggestion && todayLog && (
+              <p className="text-sm text-muted mb-3">
+                Your log shows <span className="font-medium text-fg">{fmtMinutes(todayLog.totalMinutes)}</span> today
+                {limitSuggestion === 'success'
+                  ? ` — under your ${fmtMinutes(limitGoal ?? 0)} limit. Looks like a clean day.`
+                  : ` — over your ${fmtMinutes(limitGoal ?? 0)} limit.`}
+              </p>
+            )}
+            <div className="grid grid-cols-3 gap-2 mt-2">
               <Button
                 className="flex-col h-16 gap-1 bg-sage-600 hover:bg-sage-700"
                 onClick={() => openCheckIn('success')}
               >
                 <IconLeaf className="w-5 h-5" />
-                <span className="text-xs">Stayed clean</span>
+                <span className="text-xs">{style === 'limit' ? 'Under limit' : 'Stayed clean'}</span>
               </Button>
               <Button
                 variant="surface"
                 className="flex-col h-16 gap-1 text-terra border-terra/40 hover:border-terra"
                 onClick={() => openCheckIn('slip')}
               >
-                <span aria-hidden="true">🍂</span>
+                <IconLeafFall className="w-5 h-5" />
                 <span className="text-xs">I slipped</span>
               </Button>
               <Button
@@ -187,7 +233,7 @@ export function HomePage() {
                 disabled={freezeLeft <= 0}
                 title={freezeLeft <= 0 ? 'No freezes left this month' : `${freezeLeft} left this month`}
               >
-                <span aria-hidden="true">❄️</span>
+                <IconSnowflake className="w-5 h-5" />
                 <span className="text-xs">{freezeLeft > 0 ? `Freeze (${freezeLeft})` : 'No freezes'}</span>
               </Button>
             </div>
@@ -196,24 +242,28 @@ export function HomePage() {
       </Card>
 
       {/* craving SOS */}
-      <button
-        onClick={handleSOS}
-        className={cx(
-          'flex items-center justify-center gap-2 h-12 rounded-2xl border-2 border-dashed transition-colors',
-          sosPulse
-            ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent'
-            : 'border-border text-muted hover:border-accent/50 hover:text-fg'
-        )}
-      >
-        {sosPulse ? (
-          <span className="font-medium text-sm">🌊 Ride it out — it passes. Craving counted.</span>
-        ) : (
-          <>
-            <span aria-hidden="true">🌊</span>
-            <span className="font-medium text-sm">Craving? Tap to log it</span>
-          </>
-        )}
-      </button>
+      {!allowedToday && (
+        <button
+          onClick={handleSOS}
+          className={cx(
+            'flex items-center justify-center gap-2 h-12 rounded-2xl border-2 border-dashed transition-colors',
+            sosPulse
+              ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent'
+              : 'border-border text-muted hover:border-accent/50 hover:text-fg'
+          )}
+        >
+          {sosPulse ? (
+            <span className="flex items-center gap-2 font-medium text-sm">
+              <IconWave className="w-5 h-5" /> Ride it out — it passes. Craving counted.
+            </span>
+          ) : (
+            <>
+              <IconWave className="w-5 h-5" />
+              <span className="font-medium text-sm">Craving? Tap to log it</span>
+            </>
+          )}
+        </button>
+      )}
 
       {/* quick stats */}
       {stats && (
@@ -274,9 +324,10 @@ export function HomePage() {
             <CardTitle>Journal</CardTitle>
             {lastJournal ? (
               <div className="mt-1.5 flex items-start gap-2 min-w-0">
-                <span className="text-xl shrink-0" aria-hidden="true">
-                  {MOOD_EMOJI[Math.min(4, Math.max(0, lastJournal.mood - 1))]}
-                </span>
+                <MoodFaceIcon
+                  level={lastJournal.mood}
+                  className="w-6 h-6 shrink-0 text-accent"
+                />
                 <p className="text-sm text-muted line-clamp-2">{lastJournal.note || 'No note'}</p>
               </div>
             ) : (

@@ -1,4 +1,5 @@
 import { Modal } from '@/components/ui/Modal';
+import { AchievementIcon } from '@/components/ui/icons';
 import type { AchievementDef } from '@/lib/achievements';
 
 interface CelebrationModalProps {
@@ -16,8 +17,8 @@ export function CelebrationModal({ badges, onClose }: CelebrationModalProps) {
             key={b.key}
             className="flex items-center gap-4 rounded-2xl border border-accent/30 bg-sage-50 dark:bg-sage-900/40 p-4"
           >
-            <span className="text-4xl" role="img" aria-label={b.title}>
-              {b.emoji}
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+              <AchievementIcon icon={b.icon} className="w-8 h-8" />
             </span>
             <div>
               <div className="font-semibold text-fg">{b.title}</div>

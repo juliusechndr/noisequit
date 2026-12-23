@@ -15,7 +15,8 @@ export interface AchievementContext {
 
 export interface AchievementDef {
   key: string;
-  emoji: string;
+  /** Drawn-icon key understood by AchievementIcon */
+  icon: string;
   title: string;
   description: string;
   test: (ctx: AchievementContext) => boolean;
@@ -24,98 +25,98 @@ export interface AchievementDef {
 export const ACHIEVEMENTS: AchievementDef[] = [
   {
     key: 'first-step',
-    emoji: '🌱',
+    icon: 'sprout',
     title: 'First Step',
     description: 'Marked your first clean day.',
     test: (c) => c.stats.totalCleanDays >= 1,
   },
   {
     key: 'three-day',
-    emoji: '🔥',
+    icon: 'flame',
     title: '3-Day Warrior',
     description: 'A 3-day clean streak.',
     test: (c) => c.stats.best >= 3,
   },
   {
     key: 'week-one',
-    emoji: '🏔️',
+    icon: 'mountain',
     title: 'Week One',
     description: 'A 7-day clean streak.',
     test: (c) => c.stats.best >= 7,
   },
   {
     key: 'month-one',
-    emoji: '🌕',
+    icon: 'moon',
     title: 'Month One',
     description: 'A 30-day clean streak.',
     test: (c) => c.stats.best >= 30,
   },
   {
     key: 'double-month',
-    emoji: '💯',
+    icon: 'medal',
     title: 'Double Month',
     description: 'A 60-day clean streak.',
     test: (c) => c.stats.best >= 60,
   },
   {
     key: 'hundred-club',
-    emoji: '🗿',
+    icon: 'flag',
     title: 'Hundred Club',
     description: 'A 100-day clean streak.',
     test: (c) => c.stats.best >= 100,
   },
   {
     key: 'year-one',
-    emoji: '🌍',
+    icon: 'globe',
     title: 'Year One',
     description: 'A full year clean. Legend.',
     test: (c) => c.stats.best >= 365,
   },
   {
     key: 'early-bird',
-    emoji: '🌅',
+    icon: 'sunrise',
     title: 'Early Bird',
     description: 'Checked in before 9 AM, five times.',
     test: (c) => c.earlyCheckIns >= 5,
   },
   {
     key: 'sos-survivor',
-    emoji: '🦅',
+    icon: 'wave',
     title: 'SOS Survivor',
     description: 'Rode out a craving and kept the day clean.',
     test: (c) => c.sosSurvived,
   },
   {
     key: 'phoenix',
-    emoji: '🕊️',
+    icon: 'feather',
     title: 'Phoenix',
     description: 'Rebuilt a 7-day streak after a slip.',
     test: (c) => c.stats.bestStreakAfterSlip >= 7,
   },
   {
     key: 'wise-freeze',
-    emoji: '❄️',
+    icon: 'snowflake',
     title: 'Wise Freeze',
     description: 'Paused with a freeze and came back clean.',
     test: (c) => c.stats.usedFreezeThenSuccess,
   },
   {
     key: 'journal-keeper',
-    emoji: '📓',
+    icon: 'journal',
     title: 'Journal Keeper',
     description: 'Wrote 7 journal entries.',
     test: (c) => c.journals.length >= 7,
   },
   {
     key: 'time-saver',
-    emoji: '✂️',
+    icon: 'scissors',
     title: 'Time Saver',
     description: 'Cut screen time by 25% versus your first week.',
     test: (c) => c.screenReduction !== null && c.screenReduction >= 0.25,
   },
   {
     key: 'zen-master',
-    emoji: '🧘',
+    icon: 'lotus',
     title: 'Zen Master',
     description: '90% success rate across 30+ decided days.',
     test: (c) =>

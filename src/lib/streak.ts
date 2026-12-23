@@ -1,11 +1,22 @@
 import type { CheckIn, StreakStats } from '@/types';
-import { eachDate, todayStr } from '@/lib/dates';
+import { eachDate, todayStr, weekdayOf } from '@/lib/dates';
 
 export interface StreakOptions {
   startDate: string;
   /** override for tests */
   today?: string;
   strict?: boolean;
+  /**
+   * 'schedule' style: weekdays (0=Sun..6=Sat) social media is allowed.
+   * Those days are skipped entirely — they neither break nor pad the streak,
+   * and any check-in logged on them is ignored by the streak engine.
+   */
+  allowedDays?: number[];
+}
+
+/** True when the date falls on a weekday the schedule allows social media. */
+export function isAllowedWeekday(date: string, allowedDays?: number[]): boolean {
+  return !!allowedDays && allowedDays.includes(weekdayOf(date));
 }
 
 /**
@@ -36,6 +47,8 @@ export function computeStreaks(checkins: CheckIn[], opts: StreakOptions): Streak
   const currentMonth = today.slice(0, 7);
 
   for (const day of eachDate(opts.startDate, today)) {
+    // allowed days are invisible to the streak (schedule style)
+    if (isAllowedWeekday(day, opts.allowedDays)) continue;
     const status = byDate.get(day) ?? null;
     const isToday = day === today;
 

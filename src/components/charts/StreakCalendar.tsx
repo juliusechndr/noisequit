@@ -1,19 +1,22 @@
 import { useMemo } from 'react';
 import type { CheckIn } from '@/types';
 import { addDays, parseDate, todayStr } from '@/lib/dates';
+import { isAllowedWeekday } from '@/lib/streak';
 import { cx } from '@/lib/cx';
 
 interface StreakCalendarProps {
   checkins: CheckIn[];
   weeks?: number;
   today?: string;
+  /** 'schedule' style weekdays — rendered as dashed cells when no status */
+  allowedDays?: number[];
 }
 
 /**
  * GitHub-style heatmap: columns = weeks, rows = Mon..Sun.
  * Green = clean day, terracotta = slip, slate = freeze.
  */
-export function StreakCalendar({ checkins, weeks = 16, today }: StreakCalendarProps) {
+export function StreakCalendar({ checkins, weeks = 16, today, allowedDays }: StreakCalendarProps) {
   const { cols, monthLabels } = useMemo(() => {
     const t = today ?? todayStr();
     // start on the Monday `weeks` back
@@ -48,11 +51,12 @@ export function StreakCalendar({ checkins, weeks = 16, today }: StreakCalendarPr
     return { cols, monthLabels };
   }, [checkins, weeks, today]);
 
-  const cellColor = (status: string | null, future: boolean) => {
+  const cellColor = (status: string | null, future: boolean, date: string) => {
     if (future) return 'bg-transparent border border-border/40';
     if (status === 'success') return 'bg-accent';
     if (status === 'slip') return 'bg-terra';
     if (status === 'freeze') return 'bg-muted/50';
+    if (isAllowedWeekday(date, allowedDays)) return 'border border-dashed border-accent/70 bg-sage-50 dark:bg-sage-900/30';
     return 'bg-border/50';
   };
 
@@ -76,7 +80,7 @@ export function StreakCalendar({ checkins, weeks = 16, today }: StreakCalendarPr
                 <div
                   key={cell.date}
                   title={cell.date}
-                  className={cx('h-3.5 w-3.5 rounded-[3px]', cellColor(cell.status, cell.future))}
+                  className={cx('h-3.5 w-3.5 rounded-[3px]', cellColor(cell.status, cell.future, cell.date))}
                 />
               ))}
             </div>
@@ -92,6 +96,11 @@ export function StreakCalendar({ checkins, weeks = 16, today }: StreakCalendarPr
           <span className="flex items-center gap-1">
             <i className="h-2.5 w-2.5 rounded-[2px] bg-muted/50 inline-block" /> freeze
           </span>
+          {allowedDays && allowedDays.length > 0 && (
+            <span className="flex items-center gap-1">
+              <i className="h-2.5 w-2.5 rounded-[2px] border border-dashed border-accent/70 bg-sage-50 dark:bg-sage-900/30 inline-block" /> allowed
+            </span>
+          )}
         </div>
       </div>
     </div>

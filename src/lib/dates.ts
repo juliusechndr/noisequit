@@ -96,3 +96,29 @@ export function fmtMinutes(min: number): string {
   const r = m % 60;
   return r === 0 ? `${h}h` : `${h}h ${r}m`;
 }
+
+/** Weekday of a local date string: 0 = Sunday .. 6 = Saturday */
+export function weekdayOf(s: string): number {
+  return parseDate(s).getDay();
+}
+
+/** 'December 2026' */
+export function monthTitle(year: number, monthIndex: number): string {
+  return `${MONTHS[monthIndex]} ${year}`;
+}
+
+/** Shift a (year, monthIndex) pair by delta months */
+export function addMonths(year: number, monthIndex: number, delta: number): [number, number] {
+  const total = year * 12 + monthIndex + delta;
+  return [Math.floor(total / 12), ((total % 12) + 12) % 12];
+}
+
+/** 'YYYY-MM' for a (year, monthIndex) pair */
+export function monthKey(year: number, monthIndex: number): string {
+  return `${year}-${pad(monthIndex + 1)}`;
+}
+
+/** First day (YYYY-MM-DD) of a month */
+export function monthStart(year: number, monthIndex: number): string {
+  return `${year}-${pad(monthIndex + 1)}-01`;
+}

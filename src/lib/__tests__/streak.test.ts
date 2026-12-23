@@ -136,6 +136,63 @@ describe('computeStreaks', () => {
   });
 });
 
+describe('computeStreaks — allowed days (schedule style)', () => {
+  // 2026-01-01 is a Thursday; Sat=6, Sun=0
+  const weekend = [0, 6];
+
+  it('skips allowed days: they neither break nor pad the streak', () => {
+    const s = computeStreaks(
+      [mk('2026-01-01', 'success'), mk('2026-01-02', 'success'), mk('2026-01-05', 'success')],
+      { startDate: '2026-01-01', today: '2026-01-06', allowedDays: weekend }
+    );
+    // Thu + Fri + Mon — Sat/Sun invisible
+    expect(s.current).toBe(3);
+  });
+
+  it('allowed days do not break the streak even in strict mode', () => {
+    const s = computeStreaks(
+      [
+        mk('2026-01-01', 'success'),
+        mk('2026-01-02', 'success'),
+        mk('2026-01-05', 'success'),
+      ],
+      { startDate: '2026-01-01', today: '2026-01-05', strict: true, allowedDays: weekend }
+    );
+    expect(s.current).toBe(3);
+  });
+
+  it('a slip logged on an allowed day is ignored', () => {
+    const s = computeStreaks(
+      [
+        mk('2026-01-01', 'success'),
+        mk('2026-01-02', 'success'),
+        mk('2026-01-03', 'slip'), // Saturday — allowed, ignored
+        mk('2026-01-05', 'success'),
+      ],
+      { startDate: '2026-01-01', today: '2026-01-05', allowedDays: weekend }
+    );
+    expect(s.current).toBe(3);
+    expect(s.slips).toBe(0);
+  });
+
+  it('a success logged on an allowed day does not pad the streak', () => {
+    const s = computeStreaks(
+      [mk('2026-01-01', 'success'), mk('2026-01-03', 'success'), mk('2026-01-05', 'success')],
+      { startDate: '2026-01-01', today: '2026-01-05', allowedDays: weekend }
+    );
+    expect(s.current).toBe(2);
+    expect(s.totalCleanDays).toBe(2);
+  });
+
+  it('freeze allowance still counts non-allowed freezes', () => {
+    const s = computeStreaks(
+      [mk('2026-01-02', 'freeze'), mk('2026-01-03', 'freeze')],
+      { startDate: '2026-01-01', today: '2026-01-05', allowedDays: weekend }
+    );
+    expect(s.freezes).toBe(1); // only the Friday freeze counts
+  });
+});
+
 describe('nextMilestone', () => {
   it('finds the next unfinished milestone', () => {
     expect(nextMilestone(0)).toBe(1);

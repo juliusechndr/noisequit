@@ -5,7 +5,7 @@ import { db } from '@/db/db';
 import { ACHIEVEMENTS } from '@/lib/achievements';
 import { syncAchievements } from '@/db/sync';
 import { fmtShort } from '@/lib/dates';
-import { IconLock } from '@/components/ui/icons';
+import { AchievementIcon, IconLock } from '@/components/ui/icons';
 import { cx } from '@/lib/cx';
 
 export function AchievementsPage() {
@@ -55,11 +55,15 @@ export function AchievementsPage() {
               )}
             >
               <span
-                className={cx('text-4xl', !isUnlocked && 'grayscale opacity-50')}
-                role="img"
+                className={cx(
+                  'flex h-14 w-14 items-center justify-center rounded-full',
+                  isUnlocked
+                    ? 'bg-sage-50 dark:bg-sage-900/40 text-accent'
+                    : 'bg-border/50 text-muted opacity-60'
+                )}
                 aria-label={a.title}
               >
-                {a.emoji}
+                <AchievementIcon icon={a.icon} className="w-7 h-7" />
               </span>
               <div className="flex items-center gap-1.5 font-semibold text-sm">
                 {isUnlocked ? a.title : <><IconLock className="w-3.5 h-3.5 text-muted" /> {a.title}</>}

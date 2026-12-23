@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { OnboardingPage } from '@/features/onboarding/OnboardingPage';
 import { HomePage } from '@/features/home/HomePage';
+import { CalendarPage } from '@/features/calendar/CalendarPage';
 import { JournalPage } from '@/features/journal/JournalPage';
 import { MorePage } from '@/features/more/MorePage';
 import { useSettings } from '@/store/settings';
@@ -56,6 +57,7 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="calendar" element={<CalendarPage />} />
           <Route
             path="log"
             element={

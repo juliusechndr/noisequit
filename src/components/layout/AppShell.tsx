@@ -3,10 +3,11 @@ import { cx } from '@/lib/cx';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/db';
 import { computeStreaks } from '@/lib/streak';
+import { planAllowedDays, planStyle } from '@/lib/planStyle';
 import { useSettings } from '@/store/settings';
 import {
   IconHome,
-  IconClock,
+  IconCalendar,
   IconJournal,
   IconStats,
   IconMore,
@@ -18,7 +19,7 @@ import {
 
 const NAV = [
   { to: '/', label: 'Home', Icon: IconHome },
-  { to: '/log', label: 'Screen Time', Icon: IconClock },
+  { to: '/calendar', label: 'Calendar', Icon: IconCalendar },
   { to: '/journal', label: 'Journal', Icon: IconJournal },
   { to: '/stats', label: 'Stats', Icon: IconStats },
   { to: '/more', label: 'More', Icon: IconMore },
@@ -34,7 +35,11 @@ function useHeaderStreak() {
     [activePlanId]
   );
   if (!plan || !checkins) return null;
-  return computeStreaks(checkins, { startDate: plan.startDate, strict: plan.strictMode }).current;
+  return computeStreaks(checkins, {
+    startDate: plan.startDate,
+    strict: plan.strictMode,
+    allowedDays: planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined,
+  }).current;
 }
 
 function ThemeToggle() {

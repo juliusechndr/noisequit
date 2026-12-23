@@ -7,6 +7,8 @@ import { relativeDay } from '@/lib/dates';
 import { upsertCheckIn, bumpCraving } from '@/db/repo/checkins';
 import { syncAchievements } from '@/db/sync';
 import type { AchievementDef } from '@/lib/achievements';
+import { planStyle } from '@/lib/planStyle';
+import { IconLeaf, IconLeafFall, IconSnowflake } from '@/components/ui/icons';
 
 interface CheckInModalProps {
   open: boolean;
@@ -18,35 +20,56 @@ interface CheckInModalProps {
   onSaved?: (freshBadges: AchievementDef[]) => void;
 }
 
-const STATUS_OPTIONS: {
+interface StatusOption {
   value: CheckInStatus;
-  emoji: string;
+  Icon: typeof IconLeaf;
+  iconClass: string;
   title: string;
   blurb: string;
   selected: string;
-}[] = [
-  {
-    value: 'success',
-    emoji: '🌿',
-    title: 'Clean day',
-    blurb: 'I stayed off my feeds today.',
-    selected: 'border-accent bg-sage-50 dark:bg-sage-900/40',
-  },
-  {
-    value: 'slip',
-    emoji: '🍂',
-    title: 'I slipped',
-    blurb: 'Slips are data, not failure. The comeback counts.',
-    selected: 'border-terra bg-terra/10',
-  },
-  {
-    value: 'freeze',
-    emoji: '❄️',
-    title: 'Use a freeze',
-    blurb: 'Pause your streak without breaking it.',
-    selected: 'border-muted/60 bg-muted/10',
-  },
-];
+}
+
+function statusOptions(plan: Plan): StatusOption[] {
+  const style = planStyle(plan);
+  const successTitle =
+    style === 'limit'
+      ? `Under my limit${plan.screenTimeGoalMin != null ? ` (${plan.screenTimeGoalMin} min)` : ''}`
+      : style === 'schedule'
+        ? 'Respected the schedule'
+        : 'Clean day';
+  const successBlurb =
+    style === 'limit'
+      ? 'I stayed within my daily minutes today.'
+      : style === 'schedule'
+        ? 'A detox day, kept clean.'
+        : 'I stayed off my feeds today.';
+  return [
+    {
+      value: 'success',
+      Icon: IconLeaf,
+      iconClass: 'text-accent',
+      title: successTitle,
+      blurb: successBlurb,
+      selected: 'border-accent bg-sage-50 dark:bg-sage-900/40',
+    },
+    {
+      value: 'slip',
+      Icon: IconLeafFall,
+      iconClass: 'text-terra',
+      title: 'I slipped',
+      blurb: 'Slips are data, not failure. The comeback counts.',
+      selected: 'border-terra bg-terra/10',
+    },
+    {
+      value: 'freeze',
+      Icon: IconSnowflake,
+      iconClass: 'text-muted',
+      title: 'Use a freeze',
+      blurb: 'Pause your streak without breaking it.',
+      selected: 'border-muted/60 bg-muted/10',
+    },
+  ];
+}
 
 export function CheckInModal({
   open,
@@ -111,7 +134,7 @@ function CheckInForm({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        {STATUS_OPTIONS.map((o) => (
+        {statusOptions(plan).map((o) => (
           <button
             key={o.value}
             onClick={() => setStatus(o.value)}
@@ -121,9 +144,7 @@ function CheckInForm({
               status === o.value ? o.selected : 'border-border'
             )}
           >
-            <span className="text-2xl" role="img" aria-hidden="true">
-              {o.emoji}
-            </span>
+            <o.Icon className={cx('w-6 h-6 shrink-0', o.iconClass)} />
             <span>
               <span className="block font-medium text-fg">{o.title}</span>
               <span className="block text-sm text-muted">{o.blurb}</span>

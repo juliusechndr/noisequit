@@ -8,6 +8,7 @@ import {
   type AchievementDef,
 } from '@/lib/achievements';
 import { computeStreaks } from '@/lib/streak';
+import { planAllowedDays, planStyle } from '@/lib/planStyle';
 import { getActivePlan } from '@/db/repo/plans';
 import { listCheckins } from '@/db/repo/checkins';
 import { listAllJournalEntries } from '@/db/repo/journals';
@@ -26,7 +27,11 @@ export async function syncAchievements(): Promise<AchievementDef[]> {
   if (!plan?.id) return [];
 
   const checkins = await listCheckins(plan.id);
-  const stats = computeStreaks(checkins, { startDate: plan.startDate, strict: plan.strictMode });
+  const stats = computeStreaks(checkins, {
+    startDate: plan.startDate,
+    strict: plan.strictMode,
+    allowedDays: planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined,
+  });
   const journals = await listAllJournalEntries();
   const logs = await listAllScreenLogs();
 

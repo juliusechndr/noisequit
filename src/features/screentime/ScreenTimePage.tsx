@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -11,8 +12,8 @@ import type { AppUsage } from '@/types';
 import { CelebrationModal } from '@/features/achievements/CelebrationModal';
 import { BarTrend } from '@/components/charts/TrendCharts';
 import { useSettings } from '@/store/settings';
-import { platformEmoji } from '@/lib/platforms';
-import { IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@/components/ui/icons';
+import { PlatformIcon } from '@/components/ui/PlatformIcon';
+import { IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconTrash } from '@/components/ui/icons';
 
 interface Draft {
   /** identity of the log the draft was seeded from */
@@ -34,7 +35,12 @@ export function ScreenTimePage() {
     activePlanId,
   ]);
 
-  const [date, setDate] = useState(today);
+  const [searchParams] = useSearchParams();
+  const presetRaw = searchParams.get('date');
+  const presetDate =
+    presetRaw && /^\d{4}-\d{2}-\d{2}$/.test(presetRaw) && presetRaw <= today ? presetRaw : null;
+
+  const [date, setDate] = useState(presetDate ?? today);
   const log = useLiveQuery(() => db.screenLogs.where('date').equals(date).first(), [date]);
   const recent = useLiveQuery(() => listRecentScreenLogs(7), []);
 
@@ -179,7 +185,7 @@ export function ScreenTimePage() {
                   onClick={() => addApp(p)}
                   className="flex items-center gap-1 h-8 px-2.5 rounded-full border border-border text-xs text-muted hover:border-accent/50 hover:text-fg"
                 >
-                  <span aria-hidden="true">{platformEmoji(p)}</span>+ {p}
+                  <span aria-hidden="true"><PlatformIcon name={p} size={13} /></span>+ {p}
                 </button>
               ))}
             </div>
@@ -187,6 +193,9 @@ export function ScreenTimePage() {
           <div className="flex flex-col gap-2">
             {apps.map((a, i) => (
               <div key={i} className="flex items-center gap-2">
+                <span className="w-6 flex justify-center shrink-0">
+                  <PlatformIcon name={a.name.trim() || 'App'} size={17} />
+                </span>
                 <input
                   value={a.name}
                   onChange={(e) => setAppName(i, e.target.value)}
@@ -221,7 +230,11 @@ export function ScreenTimePage() {
           <Button onClick={save} disabled={total === '' && sum(apps) === 0}>
             Save day
           </Button>
-          {savedFlash && <span className="text-sm text-accent font-medium">Saved ✓</span>}
+          {savedFlash && (
+            <span className="flex items-center gap-1 text-sm text-accent font-medium">
+              <IconCheck className="w-4 h-4" /> Saved
+            </span>
+          )}
         </div>
       </Card>
 

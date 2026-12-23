@@ -8,7 +8,8 @@ import { listPlans, setPlanStatus } from '@/db/repo/plans';
 import { useSettings, type ThemeMode } from '@/store/settings';
 import { PlanModal } from '@/features/plan/PlanModal';
 import { exportBackup, parseBackup, importBackup, resetEverything } from '@/lib/backup';
-import { platformEmoji } from '@/lib/platforms';
+import { PlatformIcon } from '@/components/ui/PlatformIcon';
+import { styleSummary } from '@/lib/planStyle';
 import { fmtHuman } from '@/lib/dates';
 import { syncAchievements } from '@/db/sync';
 import {
@@ -65,7 +66,7 @@ export function MorePage() {
       const active = restoredPlan.find((p) => p.status === 'active');
       if (active?.id != null) setActivePlanId(active.id);
       setImportMsg(
-        `Restored ${counts.checkins} check-ins, ${counts.screenLogs} screen logs, ${counts.journals} journal entries, ${counts.achievements} badges.`
+        `Restored ${counts.checkins} check-ins, ${counts.screenLogs} screen logs, ${counts.journals} journal entries, ${counts.achievements} badges${counts.customPlatforms > 0 ? `, ${counts.customPlatforms} custom platforms` : ''}.`
       );
     } catch (err) {
       setImportMsg(err instanceof Error ? err.message : 'Import failed.');
@@ -143,12 +144,12 @@ export function MorePage() {
               </button>
             </div>
             <div className="text-sm text-muted mt-1">
-              Since {fmtHuman(activePlan.startDate)}
+              Since {fmtHuman(activePlan.startDate)} · {styleSummary(activePlan)}
             </div>
             <div className="flex flex-wrap gap-1.5 mt-2">
               {activePlan.platforms.map((p) => (
-                <span key={p} className="text-xs rounded-full bg-card border border-border text-muted px-2 py-0.5">
-                  {platformEmoji(p)} {p}
+                <span key={p} className="flex items-center gap-1.5 text-xs rounded-full bg-card border border-border text-muted px-2 py-0.5">
+                  <PlatformIcon name={p} size={12} /> {p}
                 </span>
               ))}
             </div>
@@ -191,7 +192,7 @@ export function MorePage() {
                 <div className="min-w-0">
                   <div className="text-sm font-medium truncate">{p.name}</div>
                   <div className="text-xs text-muted">
-                    {p.status === 'completed' ? '🏁 completed' : 'archived'} · since{' '}
+                    {p.status === 'completed' ? 'Completed' : 'Archived'} · since{' '}
                     {fmtHuman(p.startDate)}
                   </div>
                 </div>
@@ -254,7 +255,7 @@ export function MorePage() {
       <Card className="p-4">
         <CardTitle>About</CardTitle>
         <p className="text-sm text-muted mt-2">
-          FallenAverage v0.1.0 — a calm, offline-first social media detox tracker. Install it as
+          FallenAverage v0.2.0 — a calm, offline-first social media detox tracker. Install it as
           an app from your browser menu (Install / Add to Home Screen) for the full experience.
         </p>
       </Card>

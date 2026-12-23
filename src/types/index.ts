@@ -1,5 +1,8 @@
 export type CheckInStatus = 'success' | 'slip' | 'freeze';
 
+/** How a detox works for this plan. Legacy plans (undefined) mean 'quit'. */
+export type DetoxStyle = 'quit' | 'limit' | 'schedule';
+
 export interface Plan {
   id?: number;
   name: string;
@@ -13,7 +16,24 @@ export interface Plan {
   /** Strict mode: a missed day breaks the streak */
   strictMode: boolean;
   status: 'active' | 'archived' | 'completed';
+  /** Detox style; undefined on legacy plans = 'quit' */
+  style?: DetoxStyle;
+  /** Weekdays (0=Sun..6=Sat) social media is allowed; only for 'schedule' style */
+  allowedDays?: number[];
   /** ISO datetime */
+  createdAt: string;
+}
+
+export interface CustomPlatform {
+  id?: number;
+  /** Canonical display name, e.g. "Bluesky" or a user-typed name */
+  name: string;
+  /** Brand slug when detected (e.g. "tiktok"), else null */
+  slug: string | null;
+  /** Brand/fallback color (#rrggbb) when known, else null */
+  color: string | null;
+  /** What the user actually typed/pasted */
+  sourceInput?: string;
   createdAt: string;
 }
 

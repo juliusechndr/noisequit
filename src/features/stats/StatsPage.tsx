@@ -4,6 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Card, CardTitle } from '@/components/ui/Card';
 import { db } from '@/db/db';
 import { computeStreaks, MILESTONES } from '@/lib/streak';
+import { planAllowedDays, planStyle, styleSummary } from '@/lib/planStyle';
 import { addDays, fmtMinutes, fmtTick, fmtHuman } from '@/lib/dates';
 import { listRecentScreenLogs } from '@/db/repo/screenLogs';
 import { listJournalEntries } from '@/db/repo/journals';
@@ -33,7 +34,11 @@ export function StatsPage() {
   const stats = useMemo(
     () =>
       plan && checkins
-        ? computeStreaks(checkins, { startDate: plan.startDate, strict: plan.strictMode })
+        ? computeStreaks(checkins, {
+            startDate: plan.startDate,
+            strict: plan.strictMode,
+            allowedDays: planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined,
+          })
         : null,
     [checkins, plan]
   );
@@ -106,7 +111,11 @@ export function StatsPage() {
       <Card className="p-4">
         <CardTitle>Detox calendar</CardTitle>
         <div className="mt-3">
-          <StreakCalendar checkins={checkins ?? []} weeks={16} />
+          <StreakCalendar
+            checkins={checkins ?? []}
+            weeks={16}
+            allowedDays={planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined}
+          />
         </div>
         {plan.strictMode && (
           <p className="text-xs text-muted mt-2">Strict mode: missed days break the streak.</p>
@@ -117,13 +126,13 @@ export function StatsPage() {
         <CardTitle>Next milestones</CardTitle>
         <div className="mt-3 flex flex-col gap-3">
           {nextMilestones.length === 0 ? (
-            <p className="text-sm text-muted">Every milestone conquered. Absolute legend. 🗿</p>
+            <p className="text-sm text-muted">Every milestone conquered. Absolute legend.</p>
           ) : (
             nextMilestones.map((m) => (
               <div key={m}>
                 <div className="flex justify-between text-sm mb-1">
                   <span className="font-medium">
-                    {m === 365 ? '🌍 Year One' : `${m}-day streak`}
+                    {m === 365 ? 'Year One' : `${m}-day streak`}
                   </span>
                   <span className="text-muted tabular-nums">
                     {stats.best} / {m}
@@ -151,7 +160,11 @@ export function StatsPage() {
           </div>
         ) : (
           <p className="text-sm text-muted mt-2">
-            No screen-time data yet — log your usage on the Screen Time tab.
+            No screen-time data yet —{' '}
+            <Link to="/log" className="text-accent underline underline-offset-2">
+              log your usage
+            </Link>
+            .
           </p>
         )}
       </Card>
@@ -174,9 +187,9 @@ export function StatsPage() {
         <div className="mt-2 text-sm text-muted flex flex-col gap-1">
           <div className="text-fg font-medium">{plan.name}</div>
           <div>
-            Started {fmtHuman(plan.startDate)} · {plan.platforms.length} platform
+            Started {fmtHuman(plan.startDate)} · {styleSummary(plan)} · {plan.platforms.length} platform
             {plan.platforms.length === 1 ? '' : 's'}
-            {plan.screenTimeGoalMin != null && ` · goal ${fmtMinutes(plan.screenTimeGoalMin)}/day`}
+            {planStyle(plan) === 'quit' && plan.screenTimeGoalMin != null && ` · goal ${fmtMinutes(plan.screenTimeGoalMin)}/day`}
           </div>
           <div>
             Freezes: {stats.freezesUsedThisMonth}/{plan.freezeAllowancePerMonth} this month ·{' '}

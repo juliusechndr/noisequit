@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -10,12 +11,16 @@ import { syncAchievements } from '@/db/sync';
 import type { AchievementDef } from '@/lib/achievements';
 import type { JournalEntry } from '@/types';
 import { CelebrationModal } from '@/features/achievements/CelebrationModal';
-import { IconPlus, IconTrash } from '@/components/ui/icons';
+import { IconJournal, IconPlus, IconTrash, MoodFaceIcon, BatteryIcon } from '@/components/ui/icons';
 
-const MOODS = ['😖', '😕', '😐', '🙂', '😄'];
 const MOOD_LABELS = ['Awful', 'Low', 'Okay', 'Good', 'Great'];
-const ENERGIES = ['🪫', '😪', '😐', '🙂', '⚡'];
 const ENERGY_LABELS = ['Drained', 'Tired', 'Steady', 'Good', 'Buzzing'];
+const MOOD_ICONS: ReactNode[] = [1, 2, 3, 4, 5].map((l) => (
+  <MoodFaceIcon key={l} level={l} className="w-7 h-7" />
+));
+const ENERGY_ICONS: ReactNode[] = [1, 2, 3, 4, 5].map((l) => (
+  <BatteryIcon key={l} level={l} className="w-8 h-6" />
+));
 
 interface Draft {
   date: string;
@@ -28,9 +33,16 @@ interface Draft {
 const emptyDraft = (): Draft => ({ date: todayStr(), mood: 3, energy: 3, note: '', tags: '' });
 
 export function JournalPage() {
+  const [searchParams] = useSearchParams();
+  const presetRaw = searchParams.get('date');
+  const presetDate =
+    presetRaw && /^\d{4}-\d{2}-\d{2}$/.test(presetRaw) && presetRaw <= todayStr() ? presetRaw : null;
+
   const entries = useLiveQuery(() => listJournalEntries(90), []);
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [open, setOpen] = useState(!!presetDate);
+  const [draft, setDraft] = useState<Draft>(() =>
+    presetDate ? { ...emptyDraft(), date: presetDate } : emptyDraft()
+  );
   const [editing, setEditing] = useState<JournalEntry | null>(null);
   const [badges, setBadges] = useState<AchievementDef[]>([]);
 
@@ -86,7 +98,7 @@ export function JournalPage() {
 
       {entries == null || entries.length === 0 ? (
         <Card className="p-8 text-center">
-          <span className="text-4xl" aria-hidden="true">📓</span>
+          <IconJournal className="w-10 h-10 mx-auto text-accent" />
           <p className="text-muted mt-3 text-sm">
             Nothing here yet. A sentence a day is plenty — future you will love reading it back.
           </p>
@@ -98,9 +110,13 @@ export function JournalPage() {
               <button className="w-full text-left" onClick={() => startEdit(e)}>
                 <div className="flex items-center justify-between gap-3 mb-2">
                   <span className="text-sm font-medium text-fg">{relativeDay(e.date)}</span>
-                  <span className="flex items-center gap-2 text-lg" aria-hidden="true">
-                    <span title={`Mood: ${MOOD_LABELS[e.mood - 1]}`}>{MOODS[e.mood - 1]}</span>
-                    <span title={`Energy: ${ENERGY_LABELS[e.energy - 1]}`}>{ENERGIES[e.energy - 1]}</span>
+                  <span className="flex items-center gap-2" aria-hidden="true">
+                    <span title={`Mood: ${MOOD_LABELS[e.mood - 1]}`}>
+                      <MoodFaceIcon level={e.mood} className="w-6 h-6 text-accent" />
+                    </span>
+                    <span title={`Energy: ${ENERGY_LABELS[e.energy - 1]}`}>
+                      <BatteryIcon level={e.energy} className="w-7 h-5 text-terra" />
+                    </span>
                   </span>
                 </div>
                 {e.note && <p className="text-sm text-muted whitespace-pre-wrap">{e.note}</p>}
@@ -147,14 +163,14 @@ export function JournalPage() {
 
           <Scale
             label="Mood"
-            emojis={MOODS}
+            icons={MOOD_ICONS}
             labels={MOOD_LABELS}
             value={draft.mood}
             onChange={(mood) => setDraft((d) => ({ ...d, mood }))}
           />
           <Scale
             label="Energy"
-            emojis={ENERGIES}
+            icons={ENERGY_ICONS}
             labels={ENERGY_LABELS}
             value={draft.energy}
             onChange={(energy) => setDraft((d) => ({ ...d, energy }))}
@@ -205,13 +221,13 @@ export function JournalPage() {
 
 function Scale({
   label,
-  emojis,
+  icons,
   labels,
   value,
   onChange,
 }: {
   label: string;
-  emojis: string[];
+  icons: ReactNode[];
   labels: string[];
   value: number;
   onChange: (v: number) => void;
@@ -220,7 +236,7 @@ function Scale({
     <div>
       <span className="block text-sm font-medium mb-1.5">{label}</span>
       <div className="grid grid-cols-5 gap-2">
-        {emojis.map((emoji, i) => {
+        {icons.map((iconNode, i) => {
           const v = i + 1;
           return (
             <button
@@ -230,11 +246,11 @@ function Scale({
               aria-label={`${label}: ${labels[i]}`}
               className={cx(
                 'flex flex-col items-center gap-1 rounded-xl border-2 py-2 transition-colors',
-                value === v ? 'border-accent bg-sage-50 dark:bg-sage-900/40' : 'border-border'
+                value === v ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent' : 'border-border text-muted'
               )}
             >
-              <span className="text-xl" aria-hidden="true">{emoji}</span>
-              <span className="text-[10px] text-muted">{labels[i]}</span>
+              {iconNode}
+              <span className="text-[10px]">{labels[i]}</span>
             </button>
           );
         })}
