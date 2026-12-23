@@ -38,7 +38,9 @@ export async function deleteIfThenPlan(id: number): Promise<void> {
 // ---- urge events -----------------------------------------------------------
 
 export async function listUrgeEvents(): Promise<UrgeEvent[]> {
-  return db.urgeEvents.orderBy('createdAt').reverse().toArray();
+  // createdAt is not indexed on this table — sort in memory (orderBy would throw)
+  const rows = await db.urgeEvents.toArray();
+  return rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
 export async function addUrgeEvent(
@@ -51,7 +53,9 @@ export async function addUrgeEvent(
 // ---- slip debriefs ---------------------------------------------------------
 
 export async function listSlipDebriefs(): Promise<SlipDebrief[]> {
-  return db.slipDebriefs.orderBy('createdAt').reverse().toArray();
+  // createdAt is not indexed on this table — sort in memory (orderBy would throw)
+  const rows = await db.slipDebriefs.toArray();
+  return rows.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 }
 
 export async function addSlipDebrief(input: Omit<SlipDebrief, 'id' | 'createdAt'>): Promise<void> {

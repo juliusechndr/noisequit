@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Card, CardTitle } from '@/components/ui/Card';
@@ -39,8 +39,10 @@ export function ReviewPage() {
 
   const [weekStart, setWeekStart] = useState(currentMonday);
   const [adjustment, setAdjustment] = useState('');
+  const [adjSeedKey, setAdjSeedKey] = useState('');
   const [copied, setCopied] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
+  const reportRef = useRef<HTMLTextAreaElement>(null);
 
   const stats = useMemo(
     () =>
@@ -56,6 +58,12 @@ export function ReviewPage() {
   );
 
   const existingReview = (reviews ?? []).find((r) => r.weekStart === weekStart);
+  // seed the adjustment box from the saved review for THIS week (derive-during-render)
+  const adjKey = `${weekStart}:${existingReview?.id ?? 'none'}`;
+  if (adjKey !== adjSeedKey) {
+    setAdjSeedKey(adjKey);
+    setAdjustment(existingReview?.adjustment ?? '');
+  }
   const target = plan ? taperTargetForDate(plan, weekStart) : null;
 
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart]);
@@ -83,10 +91,22 @@ export function ReviewPage() {
     try {
       await navigator.clipboard.writeText(reportText);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(false);
+      // clipboard API unavailable (e.g. non-secure LAN origin) — fall back to select + copy
+      const el = reportRef.current;
+      if (el) {
+        el.focus();
+        el.select();
+        try {
+          setCopied(document.execCommand('copy'));
+        } catch {
+          setCopied(false);
+        }
+      } else {
+        setCopied(false);
+      }
     }
+    window.setTimeout(() => setCopied(false), 2000);
   };
 
   const saveReview = async () => {
@@ -183,7 +203,10 @@ export function ReviewPage() {
             const c = checkinByDate.get(d);
             const dayTarget = taperTargetForDate(plan, d);
             return (
-              <li key={d} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <li
+                key={d}
+                className={`flex items-center justify-between gap-3 py-2 text-sm ${d > today ? 'opacity-45' : ''}`}
+              >
                 <span className="flex items-center gap-2 min-w-0">
                   {c?.status === 'success' && <IconCheck className="w-4 h-4 text-accent shrink-0" />}
                   {c?.status === 'slip' && <IconLeafFall className="w-4 h-4 text-terra shrink-0" />}
@@ -260,7 +283,7 @@ export function ReviewPage() {
           rows={2}
           value={adjustment}
           onChange={(e) => setAdjustment(e.target.value)}
-          placeholder={existingReview ? existingReview.adjustment : 'e.g. OS limit on TikTok at 20 min, set tonight'}
+          placeholder={existingReview ? 'Your saved adjustment for this week — edit to update it' : 'e.g. OS limit on TikTok at 20 min, set tonight'}
           aria-label="One adjustment for next week"
           className="mt-3 w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-fg placeholder:text-muted/70 focus:outline-2 focus:outline-accent resize-none"
         />
@@ -294,6 +317,7 @@ export function ReviewPage() {
           and regular — this is both.
         </p>
         <textarea
+          ref={reportRef}
           readOnly
           rows={7}
           value={reportText}
