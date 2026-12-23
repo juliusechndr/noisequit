@@ -4,7 +4,7 @@ import { useSettings } from '@/store/settings';
 
 interface Backup {
   app: 'fallenaverage';
-  version: 2;
+  version: 3;
   exportedAt: string;
   plans: unknown[];
   checkins: unknown[];
@@ -12,12 +12,26 @@ interface Backup {
   journals: unknown[];
   achievements: unknown[];
   customPlatforms: unknown[];
+  setupChecks: unknown[];
+  ifThenPlans: unknown[];
+  urgeEvents: unknown[];
+  slipDebriefs: unknown[];
+  weeklyReviews: unknown[];
 }
+
+const OPTIONAL_TABLES = [
+  'customPlatforms',
+  'setupChecks',
+  'ifThenPlans',
+  'urgeEvents',
+  'slipDebriefs',
+  'weeklyReviews',
+] as const;
 
 export async function exportBackup(): Promise<void> {
   const backup: Backup = {
     app: 'fallenaverage',
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     plans: await db.plans.toArray(),
     checkins: await db.checkins.toArray(),
@@ -25,6 +39,11 @@ export async function exportBackup(): Promise<void> {
     journals: await db.journals.toArray(),
     achievements: await db.achievements.toArray(),
     customPlatforms: await db.customPlatforms.toArray(),
+    setupChecks: await db.setupChecks.toArray(),
+    ifThenPlans: await db.ifThenPlans.toArray(),
+    urgeEvents: await db.urgeEvents.toArray(),
+    slipDebriefs: await db.slipDebriefs.toArray(),
+    weeklyReviews: await db.weeklyReviews.toArray(),
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -42,9 +61,10 @@ export interface ImportResult {
   journals: number;
   achievements: number;
   customPlatforms: number;
+  behaviorRecords: number;
 }
 
-/** Parses and validates a backup file. Throws with a friendly message on bad input. */
+/** Parses and validates a backup file (v1/v2/v3). Throws friendly errors. */
 export async function parseBackup(file: File): Promise<Backup> {
   let data: unknown;
   try {
@@ -55,7 +75,7 @@ export async function parseBackup(file: File): Promise<Backup> {
   const b = data as Omit<Partial<Backup>, 'version'> & { version?: number };
   if (
     b.app !== 'fallenaverage' ||
-    (b.version !== 1 && b.version !== 2) ||
+    (b.version !== 1 && b.version !== 2 && b.version !== 3) ||
     !Array.isArray(b.plans) ||
     !Array.isArray(b.checkins) ||
     !Array.isArray(b.screenLogs) ||
@@ -64,19 +84,40 @@ export async function parseBackup(file: File): Promise<Backup> {
   ) {
     throw new Error('That does not look like a FallenAverage backup file.');
   }
-  // v1 files predate custom platforms — normalize to the v2 shape.
-  return {
+  // Older files predate later tables — normalize to the v3 shape.
+  const normalized: Backup = {
     ...(b as Backup),
-    version: 2,
-    customPlatforms: Array.isArray(b.customPlatforms) ? b.customPlatforms : [],
+    version: 3,
+    customPlatforms: [],
+    setupChecks: [],
+    ifThenPlans: [],
+    urgeEvents: [],
+    slipDebriefs: [],
+    weeklyReviews: [],
   };
+  for (const key of OPTIONAL_TABLES) {
+    if (Array.isArray(b[key])) normalized[key] = b[key] as unknown[];
+  }
+  return normalized;
 }
 
 /** Restores a backup: clears current data, then inserts the backup rows. */
 export async function importBackup(backup: Backup): Promise<ImportResult> {
   await db.transaction(
     'rw',
-    [db.plans, db.checkins, db.screenLogs, db.journals, db.achievements, db.customPlatforms],
+    [
+      db.plans,
+      db.checkins,
+      db.screenLogs,
+      db.journals,
+      db.achievements,
+      db.customPlatforms,
+      db.setupChecks,
+      db.ifThenPlans,
+      db.urgeEvents,
+      db.slipDebriefs,
+      db.weeklyReviews,
+    ],
     async () => {
       await Promise.all(db.tables.map((t) => t.clear()));
       await db.plans.bulkAdd(backup.plans as never[]);
@@ -84,9 +125,15 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
       await db.screenLogs.bulkAdd(backup.screenLogs as never[]);
       await db.journals.bulkAdd(backup.journals as never[]);
       await db.achievements.bulkAdd(backup.achievements as never[]);
-      if (backup.customPlatforms.length > 0) {
-        await db.customPlatforms.bulkAdd(backup.customPlatforms as never[]);
-      }
+      const addIfAny = async (table: (typeof db.tables)[number], rows: unknown[]) => {
+        if (rows.length > 0) await table.bulkAdd(rows as never[]);
+      };
+      await addIfAny(db.customPlatforms, backup.customPlatforms);
+      await addIfAny(db.setupChecks, backup.setupChecks);
+      await addIfAny(db.ifThenPlans, backup.ifThenPlans);
+      await addIfAny(db.urgeEvents, backup.urgeEvents);
+      await addIfAny(db.slipDebriefs, backup.slipDebriefs);
+      await addIfAny(db.weeklyReviews, backup.weeklyReviews);
     }
   );
   return {
@@ -96,6 +143,12 @@ export async function importBackup(backup: Backup): Promise<ImportResult> {
     journals: backup.journals.length,
     achievements: backup.achievements.length,
     customPlatforms: backup.customPlatforms.length,
+    behaviorRecords:
+      backup.ifThenPlans.length +
+      backup.urgeEvents.length +
+      backup.slipDebriefs.length +
+      backup.weeklyReviews.length +
+      backup.setupChecks.length,
   };
 }
 

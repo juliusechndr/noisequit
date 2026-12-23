@@ -1,46 +1,20 @@
 import { NavLink, Outlet } from 'react-router';
 import { cx } from '@/lib/cx';
-import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from '@/db/db';
-import { computeStreaks } from '@/lib/streak';
-import { planAllowedDays, planStyle } from '@/lib/planStyle';
 import { useSettings } from '@/store/settings';
 import {
   IconHome,
-  IconCalendar,
-  IconJournal,
+  IconList,
   IconStats,
-  IconMore,
   IconLogo,
-  IconFlame,
   IconSun,
   IconMoon,
 } from '@/components/ui/icons';
 
 const NAV = [
-  { to: '/', label: 'Home', Icon: IconHome },
-  { to: '/calendar', label: 'Calendar', Icon: IconCalendar },
-  { to: '/journal', label: 'Journal', Icon: IconJournal },
-  { to: '/stats', label: 'Stats', Icon: IconStats },
-  { to: '/more', label: 'More', Icon: IconMore },
+  { to: '/', label: 'Today', Icon: IconHome },
+  { to: '/plan', label: 'Plan', Icon: IconList },
+  { to: '/review', label: 'Review', Icon: IconStats },
 ];
-
-function useHeaderStreak() {
-  const activePlanId = useSettings((s) => s.activePlanId);
-  const plan = useLiveQuery(() => (activePlanId ? db.plans.get(activePlanId) : undefined), [
-    activePlanId,
-  ]);
-  const checkins = useLiveQuery(
-    () => (activePlanId ? db.checkins.where('planId').equals(activePlanId).toArray() : []),
-    [activePlanId]
-  );
-  if (!plan || !checkins) return null;
-  return computeStreaks(checkins, {
-    startDate: plan.startDate,
-    strict: plan.strictMode,
-    allowedDays: planStyle(plan) === 'schedule' ? planAllowedDays(plan) : undefined,
-  }).current;
-}
 
 function ThemeToggle() {
   const theme = useSettings((s) => s.theme);
@@ -63,7 +37,7 @@ function BottomNav() {
       className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-card/90 backdrop-blur"
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
-      <div className="grid grid-cols-5">
+      <div className="grid grid-cols-3">
         {NAV.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
@@ -71,7 +45,7 @@ function BottomNav() {
             end={to === '/'}
             className={({ isActive }) =>
               cx(
-                'flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors',
+                'flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium transition-colors',
                 isActive ? 'text-accent' : 'text-muted'
               )
             }
@@ -90,7 +64,6 @@ function BottomNav() {
 }
 
 function Sidebar() {
-  const streak = useHeaderStreak();
   return (
     <aside className="hidden md:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r border-border bg-card p-4">
       <div className="flex items-center gap-2.5 px-2 py-3">
@@ -99,7 +72,7 @@ function Sidebar() {
         </span>
         <div className="leading-tight">
           <div className="font-semibold text-fg">FallenAverage</div>
-          <div className="text-[11px] text-muted">Social media detox</div>
+          <div className="text-[11px] text-muted">Detox protocol</div>
         </div>
       </div>
 
@@ -125,14 +98,7 @@ function Sidebar() {
       </nav>
 
       <div className="mt-auto flex items-center justify-between px-2">
-        {streak != null && streak > 0 ? (
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-accent">
-            <IconFlame className="w-4 h-4" />
-            {streak}-day streak
-          </span>
-        ) : (
-          <span />
-        )}
+        <span className="text-[11px] text-muted">v0.3.0 · offline-first</span>
         <ThemeToggle />
       </div>
     </aside>
@@ -141,7 +107,6 @@ function Sidebar() {
 
 export function AppShell() {
   const displayName = useSettings((s) => s.displayName);
-  const streak = useHeaderStreak();
 
   return (
     <div className="min-h-dvh bg-bg text-fg">
@@ -156,14 +121,7 @@ export function AppShell() {
               </span>
               <span className="font-semibold">{displayName || 'FallenAverage'}</span>
             </div>
-            {streak != null && streak > 0 ? (
-              <span className="inline-flex items-center gap-1 text-sm font-medium text-accent bg-sage-50 dark:bg-sage-900/40 rounded-full px-3 py-1">
-                <IconFlame className="w-4 h-4" />
-                {streak}
-              </span>
-            ) : (
-              <ThemeToggle />
-            )}
+            <ThemeToggle />
           </div>
         </header>
 

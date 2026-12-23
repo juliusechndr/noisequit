@@ -113,6 +113,11 @@ export function addMonths(year: number, monthIndex: number, delta: number): [num
   return [Math.floor(total / 12), ((total % 12) + 12) % 12];
 }
 
+/** Monday of the week containing the given date */
+export function mondayOf(s: string): string {
+  return addDays(s, -((weekdayOf(s) + 6) % 7));
+}
+
 /** 'YYYY-MM' for a (year, monthIndex) pair */
 export function monthKey(year: number, monthIndex: number): string {
   return `${year}-${pad(monthIndex + 1)}`;

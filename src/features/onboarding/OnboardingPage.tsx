@@ -1,17 +1,28 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
 import { PlatformPicker } from '@/components/ui/PlatformPicker';
 import { cx } from '@/lib/cx';
 import { todayStr } from '@/lib/dates';
 import type { DetoxStyle, Plan } from '@/types';
 import { createActivePlan } from '@/db/repo/plans';
 import { useSettings } from '@/store/settings';
-import { DetoxStyleFields } from '@/features/plan/DetoxStyleFields';
-import { isStyleValid } from '@/lib/planStyle';
-import { IconLeaf, IconLeafFall, IconLogo, IconSnowflake } from '@/components/ui/icons';
+import { DETOX_STYLES, WEEKDAY_ORDER, isStyleValid, weekdayShort } from '@/lib/planStyle';
+import {
+  IconBan,
+  IconCalendar,
+  IconList,
+  IconLogo,
+  IconTarget,
+  IconTimer,
+  IconWave,
+} from '@/components/ui/icons';
 
-const STEPS = 4;
+const STEPS = 2;
+const MODE_ICONS: Record<string, typeof IconTarget> = {
+  taper: IconTarget,
+  quit: IconBan,
+  schedule: IconCalendar,
+};
 
 export function OnboardingPage() {
   const displayName = useSettings((s) => s.displayName);
@@ -20,31 +31,40 @@ export function OnboardingPage() {
 
   const [step, setStep] = useState(0);
   const [name, setName] = useState(displayName);
-  const [planName, setPlanName] = useState('My Digital Detox');
   const [platforms, setPlatforms] = useState<string[]>([]);
-  const [style, setStyle] = useState<DetoxStyle>('quit');
+  const [style, setStyle] = useState<DetoxStyle>('taper');
+  const [baseline, setBaseline] = useState('');
+  const [pct, setPct] = useState(20);
   const [allowedDays, setAllowedDays] = useState<number[]>([]);
   const [startDate, setStartDate] = useState(todayStr());
-  const [goal, setGoal] = useState('');
-  const [freeze, setFreeze] = useState(2);
   const [creating, setCreating] = useState(false);
 
-  const goalMin = goal.trim() === '' ? null : Math.max(0, Number(goal));
-  const styleValid = isStyleValid(style, goalMin, allowedDays);
+  const baselineNum = baseline.trim() === '' ? null : Math.max(0, Number(baseline));
+  const styleValid = isStyleValid(style, baselineNum, allowedDays);
+
+  const toggleDay = (d: number) =>
+    setAllowedDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
 
   const start = async () => {
     setCreating(true);
     try {
+      const actions: Record<string, string> = {};
+      for (const p of platforms) actions[p] = 'timebox';
       const plan: Omit<Plan, 'id'> = {
-        name: planName.trim() || 'My Digital Detox',
+        name: 'My detox',
         platforms,
         startDate,
         endDate: null,
-        screenTimeGoalMin: style === 'schedule' ? null : Number.isFinite(goalMin) ? goalMin : null,
-        freezeAllowancePerMonth: Math.max(0, freeze),
+        screenTimeGoalMin: style === 'taper' ? baselineNum : null,
+        freezeAllowancePerMonth: 2,
         strictMode: false,
         style,
+        baselineMin: style === 'taper' ? baselineNum : null,
+        taperPct: style === 'taper' ? pct : undefined,
         allowedDays: style === 'schedule' ? allowedDays : [],
+        windowStart: null,
+        windowEnd: null,
+        perAppActions: actions as Plan['perAppActions'],
         status: 'active',
         createdAt: new Date().toISOString(),
       };
@@ -59,7 +79,6 @@ export function OnboardingPage() {
   return (
     <div className="min-h-dvh bg-bg text-fg flex flex-col">
       <div className="mx-auto w-full max-w-md flex-1 flex flex-col px-5 pt-10 pb-8">
-        {/* progress dots */}
         <div
           className="flex justify-center gap-2 mb-8"
           role="progressbar"
@@ -84,10 +103,11 @@ export function OnboardingPage() {
               <IconLogo className="w-9 h-9" />
             </span>
             <div className="text-center">
-              <h1 className="text-2xl font-bold">Welcome to FallenAverage</h1>
+              <h1 className="text-2xl font-bold">A protocol, not a diary</h1>
               <p className="text-muted mt-2">
-                A calm, private companion for your social media detox. Everything stays on your
-                device — no accounts, no tracking.
+                FallenAverage sets up friction in your phone, gives you a tool for urges, and asks
+                for two minutes a week. No streaks to babysit, no journaling homework. Everything
+                stays on your device.
               </p>
             </div>
             <div>
@@ -102,7 +122,13 @@ export function OnboardingPage() {
                 className="w-full h-12 rounded-xl border border-border bg-card px-4 text-fg placeholder:text-muted/70 focus:outline-2 focus:outline-accent"
               />
             </div>
-            <Button className="mt-auto h-12" onClick={() => setStep(1)}>
+            <div>
+              <div className="text-sm font-medium mb-2">
+                What are you detoxing from? <span className="text-terra">*</span>
+              </div>
+              <PlatformPicker selected={platforms} onChange={setPlatforms} inputId="onb-custom-platform" />
+            </div>
+            <Button className="mt-auto h-12" onClick={() => setStep(1)} disabled={platforms.length === 0}>
               Continue
             </Button>
           </div>
@@ -111,149 +137,153 @@ export function OnboardingPage() {
         {step === 1 && (
           <div className="flex flex-col gap-5 flex-1">
             <div>
-              <h1 className="text-2xl font-bold">What are you detoxing from?</h1>
+              <h1 className="text-2xl font-bold">Pick your protocol</h1>
               <p className="text-muted mt-1">
-                Pick the usual suspects, or add any platform by name or profile link.
+                Most people succeed by tapering. Full quit is there when you want it.
               </p>
             </div>
 
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="Detox mode">
+              {DETOX_STYLES.map((s) => {
+                const Icon = MODE_ICONS[s.value];
+                const on = style === s.value;
+                return (
+                  <button
+                    key={s.value}
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setStyle(s.value)}
+                    className={cx(
+                      'flex items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-colors',
+                      on ? 'border-accent bg-sage-50 dark:bg-sage-900/40' : 'border-border'
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl',
+                        on ? 'bg-accent text-on-accent' : 'bg-sage-50 dark:bg-sage-900/40 text-muted'
+                      )}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </span>
+                    <span>
+                      <span className="block font-medium text-fg">{s.title}</span>
+                      <span className="block text-sm text-muted">{s.blurb}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {style === 'taper' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium mb-1.5" htmlFor="onb-baseline">
+                    Current usage <span className="text-terra">*</span>{' '}
+                    <span className="text-muted font-normal">(min/day)</span>
+                  </label>
+                  <input
+                    id="onb-baseline"
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={baseline}
+                    onChange={(e) => setBaseline(e.target.value)}
+                    placeholder="e.g. 180"
+                    className="w-full h-11 rounded-xl border border-border bg-card px-3.5 text-fg tabular-nums placeholder:text-muted/70 focus:outline-2 focus:outline-accent"
+                  />
+                  <p className="text-xs text-muted mt-1">
+                    From Digital Wellbeing / Screen Time — a rough number is fine.
+                  </p>
+                </div>
+                <div>
+                  <div className="text-sm font-medium mb-1.5">Reduce by</div>
+                  <div className="flex gap-1.5">
+                    {[10, 20, 30].map((p) => (
+                      <button
+                        key={p}
+                        onClick={() => setPct(p)}
+                        aria-pressed={pct === p}
+                        className={cx(
+                          'h-11 px-3.5 rounded-xl border text-sm tabular-nums transition-colors',
+                          pct === p
+                            ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent font-medium'
+                            : 'border-border text-muted hover:border-accent/40 hover:text-fg'
+                        )}
+                      >
+                        {p}%
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted mt-1">Per week.</p>
+                </div>
+              </div>
+            )}
+
+            {style === 'schedule' && (
+              <div>
+                <div className="text-sm font-medium mb-2">
+                  Social media allowed on <span className="text-terra">*</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {WEEKDAY_ORDER.map((d) => {
+                    const on = allowedDays.includes(d);
+                    return (
+                      <button
+                        key={d}
+                        onClick={() => toggleDay(d)}
+                        aria-pressed={on}
+                        className={cx(
+                          'h-10 px-3.5 rounded-full border text-sm transition-colors',
+                          on
+                            ? 'border-accent bg-sage-50 dark:bg-sage-900/40 text-accent font-medium'
+                            : 'border-border text-muted hover:border-accent/40 hover:text-fg'
+                        )}
+                      >
+                        {weekdayShort(d)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             <div>
-              <label className="block text-sm font-medium mb-1.5" htmlFor="onb-plan-name">
-                Give your detox a name
+              <label className="block text-sm font-medium mb-1.5" htmlFor="onb-start">
+                Start date
               </label>
               <input
-                id="onb-plan-name"
-                value={planName}
-                onChange={(e) => setPlanName(e.target.value)}
-                className="w-full h-11 rounded-xl border border-border bg-card px-3.5 text-fg focus:outline-2 focus:outline-accent"
+                id="onb-start"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="w-full h-11 rounded-xl border border-border bg-card px-3 text-fg focus:outline-2 focus:outline-accent"
               />
             </div>
 
-            <div>
-              <div className="text-sm font-medium mb-2">
-                Platforms <span className="text-terra">*</span>
-              </div>
-              <PlatformPicker selected={platforms} onChange={setPlatforms} inputId="onb-custom-platform" />
+            <div className="rounded-2xl border border-border p-3.5 flex flex-col gap-2 text-sm text-muted">
+              <span className="flex items-center gap-2">
+                <IconList className="w-4 h-4 text-accent shrink-0" /> Next: a one-time friction
+                checklist (OS limits, notifications off) — guided per phone.
+              </span>
+              <span className="flex items-center gap-2">
+                <IconWave className="w-4 h-4 text-accent shrink-0" /> When an urge hits: a
+                90-second tool, right on Today.
+              </span>
+              <span className="flex items-center gap-2">
+                <IconTimer className="w-4 h-4 text-accent shrink-0" /> Weekly: a two-minute review
+                and one adjustment.
+              </span>
             </div>
 
             <div className="mt-auto flex gap-2">
               <Button variant="ghost" className="h-12 px-5" onClick={() => setStep(0)}>
                 Back
               </Button>
-              <Button className="flex-1 h-12" onClick={() => setStep(2)} disabled={platforms.length === 0}>
-                Continue
+              <Button className="flex-1 h-12" onClick={start} disabled={!styleValid || creating}>
+                {creating ? 'Setting up…' : 'Start my protocol'}
               </Button>
             </div>
-          </div>
-        )}
-
-        {step === 2 && (
-          <div className="flex flex-col gap-5 flex-1">
-            <div>
-              <h1 className="text-2xl font-bold">How strict do you want to be?</h1>
-              <p className="text-muted mt-1">Different detoxes suit different people. You can change this anytime.</p>
-            </div>
-
-            <DetoxStyleFields
-              style={style}
-              onStyle={setStyle}
-              goal={goal}
-              onGoal={setGoal}
-              allowedDays={allowedDays}
-              onAllowedDays={setAllowedDays}
-              goalId="onb-goal"
-            />
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block text-sm font-medium mb-1.5" htmlFor="onb-start">
-                  Start date
-                </label>
-                <input
-                  id="onb-start"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full h-11 rounded-xl border border-border bg-card px-3 text-fg focus:outline-2 focus:outline-accent"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1.5" htmlFor="onb-freeze">
-                  Freezes / month
-                </label>
-                <input
-                  id="onb-freeze"
-                  type="number"
-                  min={0}
-                  max={10}
-                  value={freeze}
-                  onChange={(e) => setFreeze(Number(e.target.value))}
-                  className="w-full h-11 rounded-xl border border-border bg-card px-3 text-fg focus:outline-2 focus:outline-accent"
-                />
-              </div>
-            </div>
-            <p className="text-sm text-muted -mt-2">
-              A freeze pauses your streak for a day — for travel, sick days, life.
-            </p>
-
-            <div className="mt-auto flex gap-2">
-              <Button variant="ghost" className="h-12 px-5" onClick={() => setStep(1)}>
-                Back
-              </Button>
-              <Button className="flex-1 h-12" onClick={() => setStep(3)} disabled={!styleValid}>
-                Continue
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div className="flex flex-col gap-4 flex-1">
-            <div>
-              <h1 className="text-2xl font-bold">How it works</h1>
-              <p className="text-muted mt-1">Three small rituals. That&apos;s the whole app.</p>
-            </div>
-
-            <Card className="p-4 flex items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-50 dark:bg-sage-900/40 text-accent">
-                <IconLeaf className="w-6 h-6" />
-              </span>
-              <div>
-                <div className="font-semibold">Check in daily</div>
-                <div className="text-sm text-muted">
-                  One tap: clean day, slip, or freeze. Your streak grows with every clean day.
-                </div>
-              </div>
-            </Card>
-            <Card className="p-4 flex items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sage-50 dark:bg-sage-900/40 text-accent">
-                <IconSnowflake className="w-6 h-6" />
-              </span>
-              <div>
-                <div className="font-semibold">Freezes forgive</div>
-                <div className="text-sm text-muted">
-                  {freeze} per month. Real life happens — your streak survives it.
-                </div>
-              </div>
-            </Card>
-            <Card className="p-4 flex items-center gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-terra/15 text-terra">
-                <IconLeafFall className="w-6 h-6" />
-              </span>
-              <div>
-                <div className="font-semibold">Slips are data</div>
-                <div className="text-sm text-muted">
-                  A slip resets the count, never the progress. The comeback is the story.
-                </div>
-              </div>
-            </Card>
-
-            <Button className="mt-auto h-12" onClick={start} disabled={creating}>
-              {creating ? 'Setting up…' : 'Start my detox'}
-            </Button>
-            <Button variant="ghost" className="h-10" onClick={() => setStep(2)}>
-              Back
-            </Button>
           </div>
         )}
       </div>

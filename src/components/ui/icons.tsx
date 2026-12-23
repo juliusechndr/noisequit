@@ -384,3 +384,29 @@ export function AchievementIcon({ icon, ...props }: IconProps & { icon: string }
   const Cmp = ACHIEVEMENT_ICONS[icon] ?? ACHIEVEMENT_ICONS.medal;
   return <>{Cmp(props)}</>;
 }
+
+export const IconList = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8.5 6.5h12M8.5 12h12M8.5 17.5h12" />
+    <path d="m4 6.2 1.2 1.2L7.4 5" />
+    <path d="m4 11.8 1.2 1.2 2.2-2.4" />
+    <path d="m4 17.4 1.2 1.2 2.2-2.4" />
+  </Icon>
+);
+
+export const IconTarget = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.8" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
+  </Icon>
+);
+
+export const IconTimer = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9.5 2.8h5" />
+    <path d="M12 2.8V8" />
+    <circle cx="12" cy="14" r="7" />
+    <path d="M12 10.8V14l2.4 1.6" />
+  </Icon>
+);

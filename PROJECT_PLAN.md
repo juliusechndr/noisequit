@@ -3,7 +3,7 @@
 > Living document: the original MVP plan, what was completed, the current (v1.1) plan,
 > and progress toward the program goals. Update checkboxes as work lands.
 
-**Last updated:** 2026-12-23 · **Current version:** 0.2.0 (shipped)
+**Last updated:** 2026-12-23 · **Current version:** 0.3.0 (v2.0 overhaul shipped)
 
 ---
 
@@ -131,20 +131,67 @@ tracking so it is easier to navigate."* All three scope questions answered:
 
 ---
 
+## 3b. v2.0 overhaul (shipped as v0.3.0) — from diary to protocol
+
+Decision: the v1.x feature set was performative (streaks, badges, heatmaps, mood
+journaling, manual logging). v2.0 purges it and rebuilds around behaviour-change
+mechanisms. Locked decisions: **full purge · hybrid screen-time · guided taper
+default · accountability report.**
+
+### Killed (removed from UI; data archived in DB/backup only)
+- [x] Streak ring, milestones, 14 achievement badges + celebrations
+- [x] Daily journal, mood/energy emoji scales, mood trend charts
+- [x] Manual per-app screen-time logging (replaced: OS limits + 5-sec quick log)
+- [x] Craving tap-counter, 16-week heatmap, detox-calendar diary, stats dashboard
+- [x] Recharts dependency removed (precache 965 KB → 509 KB)
+
+### New effective core
+- [x] **3-tab IA:** Today · Plan · Review (legacy routes redirect to Today)
+- [x] **Protocols:** taper (−10/20/30% per week from a measured baseline, default),
+      full quit, scheduled windows (allowed days + optional daily window)
+- [x] **Friction setup checklist:** global items + per-platform actions
+      (delete / browser-only / time-box / keep) with Android & iPhone step guides;
+      persisted in `setupChecks`
+- [x] **If–then plans:** pre-committed cue→response pairs, shown on Today
+- [x] **Urge tool:** 90-second surf timer → replacement behaviour → one-tap trigger;
+      every urge becomes pattern data (`urgeEvents`)
+- [x] **Slip debrief:** trigger → what was missing → one fix (`slipDebriefs`);
+      slips improve the setup instead of resetting a counter
+- [x] **Weekly review:** adherence % (primary metric), minutes vs target, trigger
+      breakdown, exactly one adjustment (`weeklyReviews`), copyable accountability
+      report (no accounts/server)
+- [x] **Today:** protocol + this week's taper target, followed/slipped/planned-break
+      verification, setup-incomplete nudge, 5-second quick minutes log
+
+### Data & verification
+- [x] Dexie **v3** additive (setupChecks, ifThenPlans, urgeEvents, slipDebriefs,
+      weeklyReviews; journals/achievements archived, still exported)
+- [x] Backup **v3** (imports v1/v2 transparently)
+- [x] Tests: taper math + weekly stats added (40 total); `npm test`, `lint`, `build` green;
+      emoji grep clean in `src/`
+
+### Acceptance criteria (v2.0)
+- New user: onboarding (platforms → baseline/mode) → Plan checklist → Today verify/urge → Review weekly.
+- Taper target decreases weekly from baseline; adherence excludes allowed days.
+- No badges/streaks/journal/heatmaps/manual-logging UI remains.
+
+---
+
 ## 4. Progress toward program goals
 
-| Goal | v1.0 (MVP) | v1.1 (now) | Remaining |
+| Goal | v1.0 (MVP) | v1.1 → v2.0 overhaul | Remaining |
 |------|-----------|-----------|-----------|
-| G1 Multiplatform (web/PWA/native) | ✅ Web + installable PWA; Capacitor config ready | — | Capacitor store builds (Phase 2) |
-| G2 Mobile-first + desktop | ✅ Bottom nav → sidebar shell | — | — |
-| G3 Detox tracking core | ✅ Check-ins, streaks, cravings, screen time, journal, stats, badges | ✅ + calendar backfill | OS auto screen-time (Phase 3) |
-| G4 Local-first / private | ✅ Offline IndexedDB, JSON backup, zero network | ✅ Backup v2 | Optional cloud sync (Phase 2) |
-| G5 Calm minimal UX | ✅ Design system + dark mode | ✅ Drawn icons everywhere, zero emoji | — |
-| G6 Real-world flexibility | ❌ Single quit-only flow, emoji platform glyphs | ✅ Styles, brand icons, link detection, calendar | Friend challenges (Phase 3) |
+| G1 Multiplatform (web/PWA/native) | ✅ Web + installable PWA; Capacitor config ready | ✅ PWA leaner (509 KB precache) | Capacitor store builds (Phase 3) |
+| G2 Mobile-first + desktop | ✅ Bottom nav → sidebar shell | ✅ 3-tab shell (Today · Plan · Review) | — |
+| G3 Detox tracking core | ✅ Check-ins, streaks, journal, stats, badges | ✅ **Replaced:** protocol + adherence, urge tool, slip debriefs, weekly review (v2.0) | OS auto screen-time (Phase 3) |
+| G4 Local-first / private | ✅ Offline IndexedDB, JSON backup, zero network | ✅ Backup v3 | Optional cloud sync (Phase 3) |
+| G5 Calm minimal UX | ✅ Design system + dark mode | ✅ Drawn icons only; purge of gamified clutter | — |
+| G6 Real-world flexibility | ❌ Single quit-only flow, emoji platform glyphs | ✅ Taper/schedule/quit, brand icons, link detection (v1.1); friction setup + if–then plans (v2.0) | Friend challenges (Phase 4) |
 
 ## 5. Roadmap ahead
 
-- **Phase 2 — Native & growth:** Capacitor Android/iOS builds → store submission ·
-  local push reminders · home-screen widget · opt-in cloud sync · shareable progress cards
-- **Phase 3 — Advanced:** OS screen-time auto-tracking (native plugins) · focus/blocking
-  mode · friend challenges & accountability groups · AI weekly insights from local data
+- **Phase 3 — Native & growth:** Capacitor Android/iOS builds → store submission ·
+  automatic screen-time data (Android UsageStats, iOS DeviceActivity) · scheduled-window
+  notifications · shareable progress cards · opt-in cloud sync
+- **Phase 4 — Advanced:** in-app focus/blocking mode · friend challenges & accountability
+  groups · AI-generated weekly insights from local data
