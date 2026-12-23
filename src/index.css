@@ -1,0 +1,90 @@
+@import 'tailwindcss';
+
+/* class-based dark mode (we control the .dark class on <html>) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------- design tokens — calm & minimal ---------- */
+:root {
+  --bg: #faf9f6;
+  --card: #ffffff;
+  --fg: #272b27;
+  --muted: #707a71;
+  --border: #e8e5db;
+  --accent: #6f8f77;
+  --accent-hover: #5f8266;
+  --on-accent: #ffffff;
+  --terra: #d98e73;
+}
+
+.dark {
+  --bg: #191b19;
+  --card: #222521;
+  --fg: #ecefeb;
+  --muted: #9aa39b;
+  --border: #31352f;
+  --accent: #8fb596;
+  --accent-hover: #a3c6aa;
+  --on-accent: #12241a;
+  --terra: #e2a487;
+}
+
+/* semantic colors as Tailwind tokens (inline => vars resolve at runtime) */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-terra: var(--terra);
+}
+
+/* static sage scale */
+@theme {
+  --color-sage-50: #f1f5f2;
+  --color-sage-100: #dfe9e0;
+  --color-sage-200: #c4d6c6;
+  --color-sage-300: #a3bda6;
+  --color-sage-400: #7c9a82;
+  --color-sage-500: #63866a;
+  --color-sage-600: #4e6b54;
+  --color-sage-700: #3e5543;
+  --color-sage-800: #2f4134;
+  --color-sage-900: #203025;
+  --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  @apply bg-bg text-fg font-sans antialiased;
+  margin: 0;
+}
+
+/* prevent iOS Safari input zoom */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* bottom-sheet entrance for modals */
+@keyframes rise {
+  from {
+    transform: translateY(28px);
+    opacity: 0;
+  }
+}
+
+.sheet-in {
+  animation: rise 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in {
+    animation: none;
+  }
+  .animate-spin {
+    animation-duration: 1.5s;
+  }
+}
