@@ -760,7 +760,8 @@ export function PlanPage() {
             <IconList className="w-4 h-4 mt-0.5 shrink-0 text-accent" />
             <span>
               Noisequit v0.3.1 — a behaviour-change protocol, not a diary. Friction first,
-              willpower last. Install it as an app from your browser menu for the full experience.
+              willpower last. Install it as an app from your browser menu for the full
+              experience. Free software under the GNU GPL v3.
             </span>
           </p>
         </div>

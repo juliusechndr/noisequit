@@ -147,3 +147,22 @@ Full detail in [`PROJECT_PLAN.md`](PROJECT_PLAN.md) §5.
 
 Noisequit collects nothing. No analytics, no network calls, no accounts. Your
 protocol, urges, debriefs and reviews never leave the browser storage on your device.
+
+## License
+
+Noisequit is free software: you can redistribute it and/or modify it under the terms of
+the **GNU General Public License, version 3**. See [`LICENSE`](LICENSE) for the full
+text. It comes with no warranty, to the extent permitted by law.
+
+```
+Copyright (C) 2026 Noisequit contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, version 3 of the License.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+```

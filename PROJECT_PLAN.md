@@ -3,7 +3,7 @@
 > Living document: the original MVP plan, what was completed, the current (v1.1) plan,
 > and progress toward the program goals. Update checkboxes as work lands.
 
-**Last updated:** 2026-12-23 · **Current version:** 0.3.1 (renamed to Noisequit)
+**Last updated:** 2026-12-23 · **Current version:** 0.3.1 (renamed to Noisequit) · **License:** GPL-3.0
 
 ---
 
